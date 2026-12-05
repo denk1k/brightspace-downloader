@@ -284,6 +284,28 @@
   animation: detent-spin 720ms linear infinite;
 }
 
+/* 3D Paper-hinge popover reveal (from Detent UI) */
+@keyframes detent-hinge-pop {
+  0% {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-16deg) scale(0.95) translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(600px) rotateX(0deg) scale(1) translateY(0);
+  }
+}
+
+.detent-pop-in {
+  transform-origin: top right;
+  animation: detent-hinge-pop 210ms var(--ease-hinge) both;
+}
+
+/* Knurled rotary encoder physical spring pointer */
+.rotary-pointer {
+  transition: transform 240ms var(--ease-spring);
+}
+
 /* Expressive typography helpers */
 .font-hand {
   font-family: var(--font-hand);
@@ -330,7 +352,7 @@
 /* Popup fixed width container */
 .popup-body {
   width: 440px;
-  min-height: 220px;
+  min-height: 290px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -338,7 +360,9 @@
   .detent-chip,
   .detent-field,
   .rubber-stamp,
-  .sticky-note {
+  .sticky-note,
+  .detent-pop-in,
+  .rotary-pointer {
     transition-duration: 0.01ms !important;
     animation: none !important;
   }

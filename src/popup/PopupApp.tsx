@@ -13,8 +13,8 @@ import { Empty } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { ModeToggle } from "@/components/ModeToggle";
 import { ModuleChecklist } from "@/components/ModuleChecklist";
+import { ThemeDial } from "@/components/ThemeDial";
 import {
   findBrightspaceTabs,
   inspectActiveTab,
@@ -53,7 +53,7 @@ type PopupState =
     };
 
 export function PopupApp() {
-  const { mode, toggleMode } = useDetentTheme();
+  const { mode, voice, setMode, setVoice } = useDetentTheme();
 
   const [state, setState] = React.useState<PopupState>({ kind: "loading" });
   const [selectedIds, setSelectedIds] = React.useState<Set<number>>(new Set());
@@ -242,7 +242,13 @@ export function PopupApp() {
                 }
               />
             </Button>
-            <ModeToggle mode={mode} onToggle={toggleMode} className="min-h-8" />
+            <ThemeDial
+              mode={mode}
+              voice={voice}
+              onModeChange={setMode}
+              onVoiceChange={setVoice}
+              compact
+            />
           </div>
         </header>
 

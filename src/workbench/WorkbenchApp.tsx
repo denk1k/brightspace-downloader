@@ -18,8 +18,8 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { ModeToggle } from "@/components/ModeToggle";
 import { ModuleChecklist } from "@/components/ModuleChecklist";
+import { ThemeDial } from "@/components/ThemeDial";
 import {
   createTabFetchFallback,
   findBrightspaceTabs,
@@ -66,7 +66,7 @@ const SIZE_PRESETS = [
 ];
 
 export function WorkbenchApp() {
-  const { mode, voice, voiceMeta, toggleMode } = useDetentTheme();
+  const { mode, voice, voiceMeta, setMode, setVoice } = useDetentTheme();
 
   const [loadingJob, setLoadingJob] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -451,7 +451,12 @@ export function WorkbenchApp() {
                 <span>Refresh ToC</span>
               </Button>
             )}
-            <ModeToggle mode={mode} onToggle={toggleMode} />
+            <ThemeDial
+              mode={mode}
+              voice={voice}
+              onModeChange={setMode}
+              onVoiceChange={setVoice}
+            />
           </div>
         </div>
       </header>
