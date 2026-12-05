@@ -1,0 +1,251 @@
+@theme static {
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-display-s: clamp(1.75rem, 2.5vw + 0.5rem, 2.5rem);
+  --text-display: clamp(2rem, 3vw + 0.6rem, 3.1rem);
+  --text-section: clamp(1.5rem, 2vw + 0.6rem, 2.2rem);
+  --text-title: clamp(1.125rem, 0.5vw + 0.875rem, 1.35rem);
+  --text-lead: clamp(0.95rem, 0.25vw + 0.875rem, 1.075rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Light default: Sun-Warmed Drafting-Pad Cream (Detent UI System) */
+  --color-paper: oklch(96.0% 0.017 90);
+  --color-paper-2: oklch(92.4% 0.022 88);
+  --color-paper-3: oklch(87.6% 0.026 84);
+  --color-ink: oklch(16.0% 0.014 38);
+  --color-ink-2: oklch(33.5% 0.014 40);
+  --color-muted: oklch(46.5% 0.016 48);
+  --color-rule: oklch(76.5% 0.022 76);
+  --color-rule-2: oklch(22.0% 0.016 38);
+
+  /* Dedicated matte Goodhertz hardware rack chassis */
+  --color-rack: oklch(15.2% 0.010 38);
+  --color-rack-2: oklch(20.0% 0.011 38);
+  --color-rack-rule: oklch(32.0% 0.012 42);
+  --color-rack-ink: oklch(95.0% 0.012 88);
+  --color-rack-muted: oklch(68.5% 0.015 74);
+
+  /* Default Spine Voice: Vulf Brick Terracotta */
+  --color-accent: oklch(52.5% 0.180 18);
+  --color-accent-ink: oklch(98.0% 0.008 90);
+  --color-focus: oklch(49.5% 0.205 18);
+
+  /* Semantic ledger gain/loss & state colors */
+  --color-error: oklch(50.5% 0.195 22);
+  --color-error-ink: oklch(98.0% 0.008 90);
+  --color-success: oklch(47.5% 0.160 150);
+  --color-success-ink: oklch(98.0% 0.008 90);
+  --color-warning: oklch(56.0% 0.150 76);
+  --color-warning-ink: oklch(98.0% 0.008 90);
+  --color-gain: oklch(45.5% 0.168 150);
+  --color-loss: oklch(50.5% 0.202 22);
+
+  /* Studio Deck & Gaffer Tape Swatches */
+  --color-ch-vulf: oklch(57.5% 0.175 18);
+  --color-ch-tupe: oklch(51.5% 0.205 350);
+  --color-ch-lohi: oklch(66.5% 0.145 204);
+  --color-ch-emerald: oklch(59.0% 0.168 152);
+  --color-ch-pool: oklch(78.5% 0.095 176);
+  --color-ch-amber: oklch(70.5% 0.165 74);
+  --color-ch-crimson: oklch(56.5% 0.188 20);
+  --color-ch-cobalt: oklch(52.5% 0.168 256);
+  --color-ch-berry: oklch(52.0% 0.198 348);
+
+  /* Poolsuite Tactile Notes & Tape */
+  --color-butter: oklch(93.6% 0.092 96);
+  --color-mint: oklch(88.8% 0.075 176);
+  --color-peach: oklch(89.5% 0.060 22);
+  --color-tape: oklch(91.5% 0.045 92);
+  --color-selection-bg: oklch(91.5% 0.115 96);
+  --color-selection-ink: oklch(15.5% 0.014 38);
+
+  /* Detent Four-Font Quartet */
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: "Caveat", cursive;
+  --font-pixel: "Pixelify Sans", ui-monospace, monospace;
+  --font-outlier: "Space Mono", ui-monospace, monospace;
+
+  --radius-card: 4px;
+  --radius-control: 4px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+  --tracking-display: -0.03em;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-surface: var(--surface-muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-hover-surface: var(--surface-hover);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  color-scheme: light dark;
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --dur-micro: 90ms;
+  --dur-short: 175ms;
+  --dur-long: 340ms;
+  --container: 1180px;
+  --gutter: 28px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-sticky-nav: 300;
+  --rule-hair: 1px;
+  --rule-ink: 1.5px;
+  --banner-height: 56px;
+  --keycap-shadow: 2.5px 2.5px 0px var(--color-ink);
+  --keycap-shadow-sm: 1.5px 1.5px 0px var(--color-ink);
+  --overlay-scrim: oklch(15% 0.012 38 / 0.56);
+
+  /* shadcn/ui semantic mapping */
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper-2);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-accent-ink);
+  --secondary: var(--color-butter);
+  --secondary-foreground: var(--color-ink);
+  --surface-muted: var(--color-paper-2);
+  --muted-foreground: var(--color-muted);
+  --surface-hover: var(--color-paper-3);
+  --destructive: var(--color-error);
+  --destructive-foreground: var(--color-error-ink);
+  --border: var(--color-rule-2);
+  --input: var(--color-rule-2);
+  --ring: var(--color-focus);
+  --radius: var(--radius-card);
+}
+
+/* Dark Studio Rack Polarity */
+[data-mode="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(15.0% 0.009 38);
+  --color-paper-2: oklch(19.5% 0.010 38);
+  --color-paper-3: oklch(24.5% 0.011 40);
+  --color-ink: oklch(94.8% 0.012 88);
+  --color-ink-2: oklch(78.5% 0.013 84);
+  --color-muted: oklch(66.5% 0.014 74);
+  --color-rule: oklch(30.5% 0.011 40);
+  --color-rule-2: oklch(45.5% 0.014 54);
+  --color-accent: oklch(64.0% 0.170 18);
+  --color-accent-ink: oklch(14.5% 0.012 18);
+  --color-focus: oklch(70.5% 0.195 18);
+  --color-error: oklch(64.5% 0.180 22);
+  --color-error-ink: oklch(14.5% 0.012 22);
+  --color-success: oklch(69.5% 0.160 152);
+  --color-success-ink: oklch(14.5% 0.012 152);
+  --color-warning: oklch(81.5% 0.165 80);
+  --color-warning-ink: oklch(15.5% 0.014 80);
+  --color-gain: oklch(71.5% 0.165 152);
+  --color-loss: oklch(66.0% 0.185 22);
+  --color-butter: oklch(31.0% 0.055 90);
+  --color-mint: oklch(30.0% 0.050 176);
+  --color-peach: oklch(30.0% 0.048 22);
+  --color-tape: oklch(27.0% 0.025 84);
+  --keycap-shadow: 2.5px 2.5px 0px oklch(7% 0.006 38);
+  --keycap-shadow-sm: 1.5px 1.5px 0px oklch(7% 0.006 38);
+  --overlay-scrim: oklch(8% 0.008 38 / 0.74);
+  --popover: var(--color-paper-2);
+}
+
+[data-mode="light"] {
+  color-scheme: light;
+}
+
+/* Six Live Studio Spine Voices — Contrast Verified in Paper & Studio Modes */
+[data-voice="vulf"] {
+  --color-accent: oklch(52.5% 0.180 18);
+  --color-accent-ink: oklch(98.0% 0.008 90);
+  --color-focus: oklch(49.5% 0.205 18);
+}
+[data-mode="dark"][data-voice="vulf"] {
+  --color-accent: oklch(64.0% 0.170 18);
+  --color-accent-ink: oklch(14.5% 0.012 18);
+  --color-focus: oklch(70.5% 0.195 18);
+}
+
+[data-voice="tupe"] {
+  --color-accent: oklch(48.0% 0.198 350);
+  --color-accent-ink: oklch(98.0% 0.008 90);
+  --color-focus: oklch(50.0% 0.215 350);
+}
+[data-mode="dark"][data-voice="tupe"] {
+  --color-accent: oklch(64.0% 0.192 350);
+  --color-accent-ink: oklch(14.5% 0.012 350);
+  --color-focus: oklch(69.5% 0.205 350);
+}
+
+[data-voice="lohi"] {
+  --color-accent: oklch(46.5% 0.120 206);
+  --color-accent-ink: oklch(98.0% 0.008 90);
+  --color-focus: oklch(48.5% 0.140 206);
+}
+[data-mode="dark"][data-voice="lohi"] {
+  --color-accent: oklch(75.5% 0.132 204);
+  --color-accent-ink: oklch(14.5% 0.012 204);
+  --color-focus: oklch(78.5% 0.145 204);
+}
+
+[data-voice="la210"] {
+  --color-accent: oklch(47.5% 0.155 152);
+  --color-accent-ink: oklch(98.0% 0.008 90);
+  --color-focus: oklch(49.5% 0.180 152);
+}
+[data-mode="dark"][data-voice="la210"] {
+  --color-accent: oklch(69.5% 0.168 152);
+  --color-accent-ink: oklch(14.5% 0.012 152);
+  --color-focus: oklch(73.5% 0.190 152);
+}
+
+[data-voice="pool97"] {
+  --color-accent: oklch(45.5% 0.115 178);
+  --color-accent-ink: oklch(98.0% 0.008 90);
+  --color-focus: oklch(48.0% 0.135 178);
+}
+[data-mode="dark"][data-voice="pool97"] {
+  --color-accent: oklch(80.5% 0.095 176);
+  --color-accent-ink: oklch(14.5% 0.012 176);
+  --color-focus: oklch(84.0% 0.110 176);
+}
+
+[data-voice="marigold"] {
+  --color-accent: oklch(50.5% 0.138 74);
+  --color-accent-ink: oklch(98.0% 0.008 90);
+  --color-focus: oklch(52.5% 0.168 74);
+}
+[data-mode="dark"][data-voice="marigold"] {
+  --color-accent: oklch(81.0% 0.168 78);
+  --color-accent-ink: oklch(15.5% 0.014 78);
+  --color-focus: oklch(84.0% 0.188 78);
+}
