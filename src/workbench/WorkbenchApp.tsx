@@ -6,12 +6,10 @@ import {
   Copy,
   FolderDown,
   FolderOpen,
-  Palette,
   RefreshCw,
   Square,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Empty } from "@/components/ui/empty";
@@ -22,7 +20,6 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { ModeToggle } from "@/components/ModeToggle";
 import { ModuleChecklist } from "@/components/ModuleChecklist";
-import { VoiceStrip } from "@/components/VoiceStrip";
 import {
   createTabFetchFallback,
   findBrightspaceTabs,
@@ -69,8 +66,7 @@ const SIZE_PRESETS = [
 ];
 
 export function WorkbenchApp() {
-  const { mode, voice, voiceMeta, toggleMode, setVoice, cycleVoice } =
-    useDetentTheme();
+  const { mode, voice, voiceMeta, toggleMode } = useDetentTheme();
 
   const [loadingJob, setLoadingJob] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -241,8 +237,6 @@ export function WorkbenchApp() {
     return Math.min(100, Math.round((stats.processedFiles / total) * 100));
   }, [runStatus, stats.processedFiles, stats.totalFiles, selectedFileCount]);
 
-  // Analog progress gauge needle swings from -52deg (0%) to +52deg (100%)
-  const needleAngle = -52 + (progressPercent / 100) * 104;
   const rackSpineStyle = getRackSpineStyle(voice);
 
   const handleToggleModule = (moduleId: number) => {
@@ -388,17 +382,6 @@ export function WorkbenchApp() {
     }
   };
 
-  const stampLabel =
-    runStatus === "running"
-      ? "STREAMING TO DISK"
-      : runStatus === "done"
-        ? "EXPORT COMPLETE · PASS"
-        : runStatus === "cancelled"
-          ? "EXPORT HALTED"
-          : runStatus === "error"
-            ? "CHECK BRIGHTSPACE SESSION"
-            : "BENCH READY · LOCAL FS";
-
   const eventTagStyle = (kind: ExportEvent["kind"]) => {
     switch (kind) {
       case "module":
@@ -448,9 +431,6 @@ export function WorkbenchApp() {
                 export bench
               </span>
             </div>
-            <Badge variant="mint" className="hidden sm:inline-flex text-[11px]">
-              LOCAL FS · STREAMING
-            </Badge>
           </div>
 
           <div className="flex items-center gap-2">
@@ -543,26 +523,6 @@ export function WorkbenchApp() {
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-7 items-start">
             {/* LEFT COLUMN: Drafting-Pad Course & Module Controls */}
             <section className="flex flex-col gap-4">
-              {/* Clickable / live status Rubber Stamp */}
-              <div className="flex flex-wrap items-center gap-3">
-                <span
-                  key={runStatus}
-                  className={cn(
-                    "rubber-stamp is-restamp inline-block rounded-[3px] px-3 py-1 text-xs font-bold",
-                    runStatus === "done"
-                      ? "text-gain"
-                      : runStatus === "error"
-                        ? "text-loss"
-                        : "text-accent"
-                  )}
-                >
-                  {stampLabel}
-                </span>
-                <span className="readout text-xs text-muted-foreground truncate">
-                  {new URL(context.origin).host}
-                </span>
-              </div>
-
               {/* Course Heading */}
               <div className="flex flex-col gap-1">
                 <h1 className="font-display text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight text-ink">
@@ -726,29 +686,6 @@ export function WorkbenchApp() {
                   </span>
                 </Button>
               )}
-
-              {/* Pinned Poolsuite Butter Sticky Note */}
-              <div className="sticky-note relative mt-1 rounded-[2px] px-3.5 py-2.5">
-                <span
-                  aria-hidden="true"
-                  className="gaffer-tape pointer-events-none absolute -top-2 left-1/2 h-3 w-14 -translate-x-1/2 opacity-90"
-                />
-                {savedFolderName ? (
-                  <p className="font-hand text-lg font-bold leading-snug text-ink flex items-center gap-1.5">
-                    <CheckCircle2
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-gain"
-                    />
-                    <span>Saved to &ldquo;{savedFolderName}&rdquo;!</span>
-                  </p>
-                ) : (
-                  <p className="font-hand text-base font-bold leading-snug text-ink">
-                    {flat
-                      ? "Saves every file into one course folder with a combined README.md and course_export.json (deduplicating repeated links)."
-                      : "Writes numbered module folders, README.md summaries, embedded description links, and course_export.json directly to disk."}
-                  </p>
-                )}
-              </div>
             </section>
 
             {/* RIGHT COLUMN: Matte Goodhertz Studio Rack Transfer Monitor */}
@@ -756,12 +693,9 @@ export function WorkbenchApp() {
               aria-label="Export transfer studio rack"
               className="flex flex-col gap-3"
             >
-              {/* 6-Cartridge Voice Switcher Strip */}
-              <VoiceStrip voice={voice} onChange={setVoice} />
-
               {/* Matte Dark Hardware Rack */}
               <div className="studio-rack overflow-hidden rounded-[var(--radius-card)]">
-                <div className="grid grid-cols-[minmax(0,1fr)_76px]">
+                <div className="grid grid-cols-[minmax(0,1fr)_8px]">
                   {/* Left Dark Hardware Faceplate */}
                   <div className="relative flex min-w-0 flex-col">
                     {/* Subtle Giant Caveat Brush Watermark */}
@@ -927,118 +861,39 @@ export function WorkbenchApp() {
                     </div>
                   </div>
 
-                  {/* 76px Full-Height Vertical Chromatic Spine */}
-                  <aside
+                  {/* Thin Chromatic Accent Strip */}
+                  <div
+                    aria-hidden="true"
                     style={rackSpineStyle}
-                    className="flex flex-col items-center justify-between border-l border-rack-rule py-3.5 px-1.5 transition-colors duration-[var(--dur-short)] select-none"
-                  >
-                    <div className="flex flex-col items-center text-center leading-none">
-                      <span className="font-pixel text-base font-bold tracking-tight">
-                        {voiceMeta.badgeTop}
-                      </span>
-                      <span className="readout mt-0.5 text-[10px] font-bold opacity-90">
-                        {voiceMeta.badgeSub}
-                      </span>
-                    </div>
-
-                    {/* Live Analog Transfer Progress Gauge (inspired by Goodhertz Drive dial) */}
-                    <div className="flex flex-col items-center">
-                      <svg
-                        role="img"
-                        aria-label={`Transfer progress gauge at ${progressPercent} percent`}
-                        viewBox="0 0 64 42"
-                        className="h-10 w-16"
-                        fill="none"
-                      >
-                        <path
-                          d="M10,36 A22,22 0 0 1 54,36"
-                          stroke="currentColor"
-                          strokeOpacity="0.45"
-                          strokeWidth="1.5"
-                        />
-                        <text
-                          x="8"
-                          y="20"
-                          fill="currentColor"
-                          fontSize="7.5"
-                          fontFamily="var(--font-outlier)"
-                        >
-                          0
-                        </text>
-                        <text
-                          x="27"
-                          y="11"
-                          fill="currentColor"
-                          fontSize="7.5"
-                          fontFamily="var(--font-outlier)"
-                        >
-                          50
-                        </text>
-                        <text
-                          x="45"
-                          y="20"
-                          fill="currentColor"
-                          fontSize="7.5"
-                          fontFamily="var(--font-outlier)"
-                        >
-                          100
-                        </text>
-                        <g
-                          style={{
-                            transform: `rotate(${needleAngle.toFixed(1)}deg)`,
-                            transformOrigin: "32px 36px",
-                            transition:
-                              "transform 340ms var(--ease-detent)",
-                          }}
-                        >
-                          <line
-                            x1="32"
-                            y1="36"
-                            x2="32"
-                            y2="15"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                          />
-                        </g>
-                        <circle cx="32" cy="36" r="2.5" fill="currentColor" />
-                      </svg>
-                      <span className="readout text-[9px] font-bold">SYNC</span>
-                    </div>
-
-                    <div className="flex flex-col items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={cycleVoice}
-                        title={`Voice: ${voiceMeta.name}. Click to cycle.`}
-                        aria-label="Cycle chromatic spine voice"
-                        className="flex size-8 items-center justify-center rounded-full border border-current/45 bg-transparent text-current cursor-pointer hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-current"
-                      >
-                        <Palette aria-hidden="true" className="size-4" />
-                      </button>
-                      <span className="font-hand text-2xl font-bold leading-none">
-                        Dt!
-                      </span>
-                    </div>
-                  </aside>
+                    className="border-l border-rack-rule transition-colors duration-[var(--dur-short)]"
+                  />
                 </div>
 
-                {/* Colored Goodhertz v3 Bottom Status Rail */}
+                {/* Colored Bottom Status Rail */}
                 <div
                   style={rackSpineStyle}
-                  className="flex flex-wrap items-center justify-between gap-2 border-t border-rack-rule px-3.5 py-1.5 text-xs font-bold"
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-rack-rule px-3.5 py-2 text-xs font-bold"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="font-hand text-base leading-none">
-                      Detent
-                    </span>
-                    <span className="readout opacity-85">v3</span>
-                    <span className="readout opacity-65">|</span>
-                    <span className="readout opacity-90">
-                      {`${voiceMeta.hue}°`}
-                    </span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {savedFolderName ? (
+                      <>
+                        <CheckCircle2
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0"
+                        />
+                        <span className="truncate">
+                          Saved to &ldquo;{savedFolderName}&rdquo;!
+                        </span>
+                      </>
+                    ) : (
+                      <span className="readout text-[11px] opacity-90 truncate">
+                        {flat
+                          ? "Single folder · combined README.md & course_export.json"
+                          : "Numbered folders · README.md & course_export.json"}
+                      </span>
+                    )}
                   </div>
-                  <span className="readout text-xs">
+                  <span className="readout text-xs shrink-0">
                     {`${stats.processedFiles} / ${stats.totalFiles || selectedFileCount} files`}
                   </span>
                 </div>

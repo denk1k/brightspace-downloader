@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   FolderDown,
-  Palette,
   RefreshCw,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -16,7 +15,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ModeToggle } from "@/components/ModeToggle";
 import { ModuleChecklist } from "@/components/ModuleChecklist";
-import { VoiceStrip } from "@/components/VoiceStrip";
 import {
   findBrightspaceTabs,
   inspectActiveTab,
@@ -55,8 +53,7 @@ type PopupState =
     };
 
 export function PopupApp() {
-  const { mode, voice, voiceMeta, toggleMode, setVoice, cycleVoice } =
-    useDetentTheme();
+  const { mode, toggleMode } = useDetentTheme();
 
   const [state, setState] = React.useState<PopupState>({ kind: "loading" });
   const [selectedIds, setSelectedIds] = React.useState<Set<number>>(new Set());
@@ -211,15 +208,8 @@ export function PopupApp() {
     }
   };
 
-  const spineStatus =
-    state.kind === "ready"
-      ? `OU ${state.context.orgUnitId}`
-      : state.kind === "loading"
-        ? "SCANNING"
-        : "STANDBY";
-
   return (
-    <div className="popup-body grid grid-cols-[minmax(0,1fr)_44px] text-ink">
+    <div className="popup-body grid grid-cols-[minmax(0,1fr)_8px] text-ink">
       {/* Main Drafting-Pad Column */}
       <div className="flex min-w-0 flex-col gap-3 p-3.5">
         {/* Top Ledger Header */}
@@ -255,9 +245,6 @@ export function PopupApp() {
             <ModeToggle mode={mode} onToggle={toggleMode} className="min-h-8" />
           </div>
         </header>
-
-        {/* Compact 6-Cartridge Voice Switcher */}
-        <VoiceStrip voice={voice} onChange={setVoice} compact />
 
         {/* Body States */}
         {state.kind === "loading" && (
@@ -446,38 +433,11 @@ export function PopupApp() {
         )}
       </div>
 
-      {/* 44px Goodhertz Chromatic Spine */}
-      <aside
-        aria-label="Detent chromatic spine"
-        className="flex flex-col items-center justify-between border-l-[1.5px] border-ink bg-primary px-1 py-3 text-primary-foreground select-none transition-colors duration-[var(--dur-short)]"
-      >
-        <div className="flex flex-col items-center text-center leading-none">
-          <span className="font-pixel text-sm font-bold tracking-tight">BS</span>
-          <span className="readout mt-0.5 text-[9px] font-bold opacity-85">
-            EXP
-          </span>
-        </div>
-
-        <span
-          className="readout text-[10px] font-bold tracking-widest uppercase opacity-90"
-          style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
-        >
-          {spineStatus}
-        </span>
-
-        <div className="flex flex-col items-center gap-2">
-          <button
-            type="button"
-            onClick={cycleVoice}
-            title={`Voice: ${voiceMeta.name} (${voiceMeta.hue}°). Click to cycle.`}
-            aria-label={`Cycle chromatic voice. Current: ${voiceMeta.name}`}
-            className="flex size-7 items-center justify-center rounded-full border border-current/45 bg-transparent text-current cursor-pointer hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-current"
-          >
-            <Palette aria-hidden="true" className="size-3.5" />
-          </button>
-          <span className="font-hand text-lg font-bold leading-none">Dt!</span>
-        </div>
-      </aside>
+      {/* Thin Chromatic Accent Strip */}
+      <div
+        aria-hidden="true"
+        className="border-l-[1.5px] border-ink bg-primary transition-colors duration-[var(--dur-short)]"
+      />
     </div>
   );
 }
