@@ -9,6 +9,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Empty } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +32,9 @@ import {
   type TocResponse,
 } from "@/lib/exporter";
 import {
+  loadSavedFlatMode,
   loadSavedMaxFileSizeMB,
+  saveFlatMode,
   saveMaxFileSizeMB,
   useDetentTheme,
 } from "@/lib/theme";
@@ -58,11 +61,13 @@ export function PopupApp() {
   const [state, setState] = React.useState<PopupState>({ kind: "loading" });
   const [selectedIds, setSelectedIds] = React.useState<Set<number>>(new Set());
   const [maxFileSizeMB, setMaxFileSizeMB] = React.useState<string>("100");
+  const [flat, setFlat] = React.useState<boolean>(false);
   const [launching, setLaunching] = React.useState(false);
   const [launchError, setLaunchError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     loadSavedMaxFileSizeMB().then((val) => setMaxFileSizeMB(String(val)));
+    loadSavedFlatMode().then((val) => setFlat(val));
   }, []);
 
   const applyInspectionResult = React.useCallback(
@@ -152,12 +157,27 @@ export function PopupApp() {
     }
   };
 
+  const handleFlatChange = (checked: boolean) => {
+    setFlat(checked);
+    saveFlatMode(checked);
+  };
+
   const selectedFileCount = React.useMemo(() => {
     if (state.kind !== "ready") return 0;
-    return state.modules
-      .filter((m) => selectedIds.has(m.moduleId))
-      .reduce((sum, m) => sum + m.fileCount, 0);
-  }, [state, selectedIds]);
+    const exporter = new BrightspaceExporter(
+      state.context.origin,
+      state.context.courseRoot
+    );
+    exporter.indexToc(
+      state.toc,
+      state.context.orgUnitId,
+      state.context.courseRoot
+    );
+    const chosen = (state.toc.Modules || []).filter((m) =>
+      selectedIds.has(m.ModuleId)
+    );
+    return exporter.countFilesForExport(chosen, flat);
+  }, [state, selectedIds, flat]);
 
   const handleOpenWorkbench = async () => {
     if (state.kind !== "ready") return;
@@ -168,6 +188,7 @@ export function PopupApp() {
 
     const parsedMax = Math.max(0, Number(maxFileSizeMB) || 0);
     saveMaxFileSizeMB(parsedMax);
+    saveFlatMode(flat);
     setLaunching(true);
     setLaunchError(null);
 
@@ -180,6 +201,7 @@ export function PopupApp() {
         toc: state.toc,
         selectedModuleIds: Array.from(selectedIds),
         maxFileSizeMB: parsedMax,
+        flat,
       });
     } catch (err) {
       setLaunchError(
@@ -349,33 +371,50 @@ export function PopupApp() {
               />
             )}
 
-            {/* Max File Size Control */}
-            <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border-[1.5px] border-ink bg-paper-2 px-3 py-2">
-              <label
-                htmlFor="popup-max-size"
-                className="flex flex-col leading-tight cursor-pointer"
-              >
-                <span className="text-xs font-bold text-ink">
-                  Max file size
-                </span>
-                <span className="readout text-[10px] text-muted-foreground">
-                  0 = download all sizes
-                </span>
-              </label>
-              <div className="w-28">
-                <Input
-                  id="popup-max-size"
-                  type="number"
-                  min={0}
-                  step={10}
-                  value={maxFileSizeMB}
-                  onChange={(e) => handleMaxSizeChange(e.target.value)}
-                  endAdornment={
-                    <span className="readout text-[11px] font-bold">MB</span>
-                  }
-                  className="readout min-h-8 text-xs font-bold"
-                />
+            {/* Export Options: Max File Size + Single Folder */}
+            <div className="rounded-[var(--radius-control)] border-[1.5px] border-ink bg-paper-2 divide-y divide-rule">
+              <div className="flex items-center justify-between gap-3 px-3 py-2">
+                <label
+                  htmlFor="popup-max-size"
+                  className="flex flex-col leading-tight cursor-pointer"
+                >
+                  <span className="text-xs font-bold text-ink">
+                    Max file size
+                  </span>
+                  <span className="readout text-[10px] text-muted-foreground">
+                    0 = download all sizes
+                  </span>
+                </label>
+                <div className="w-28">
+                  <Input
+                    id="popup-max-size"
+                    type="number"
+                    min={0}
+                    step={10}
+                    value={maxFileSizeMB}
+                    onChange={(e) => handleMaxSizeChange(e.target.value)}
+                    endAdornment={
+                      <span className="readout text-[11px] font-bold">MB</span>
+                    }
+                    className="readout min-h-8 text-xs font-bold"
+                  />
+                </div>
               </div>
+
+              <label className="flex items-center gap-2.5 px-3 py-2 cursor-pointer select-none hover:bg-butter/50 transition-colors duration-[var(--dur-micro)]">
+                <Checkbox
+                  checked={flat}
+                  onCheckedChange={(val) => handleFlatChange(Boolean(val))}
+                />
+                <div className="flex flex-col leading-tight">
+                  <span className="text-xs font-bold text-ink">
+                    Single folder (no subfolders)
+                  </span>
+                  <span className="readout text-[10px] text-muted-foreground">
+                    Combined README.md · deduplicates files
+                  </span>
+                </div>
+              </label>
             </div>
 
             {launchError && (

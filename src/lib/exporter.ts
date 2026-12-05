@@ -123,6 +123,7 @@ export interface ExportOptions {
   courseRoot?: string | null;
   selectedModuleIds?: Set<number> | null;
   maxFileSizeMB?: number;
+  flat?: boolean;
   signal?: AbortSignal;
   tabFetchFallback?: TabFetchFallback;
   onProgress?: (message: string) => void;
@@ -397,6 +398,40 @@ export class BrightspaceExporter {
     };
   }
 
+  countFilesForExport(modules: TocModule[], flat = false): number {
+    if (!flat) {
+      return modules.reduce(
+        (sum, mod) => sum + this.summarizeModule(mod).fileCount,
+        0
+      );
+    }
+
+    const globalSeen = new Set<string>();
+    const walk = (node: TocModule) => {
+      for (const topic of node.Topics || []) {
+        if (topic.IsBroken || !topic.Url) continue;
+        if (topic.Url.startsWith("/content/enforced/")) {
+          const fullUrl = `${this.origin}${BrightspaceExporter.encodeContentPath(topic.Url)}`;
+          globalSeen.add(fullUrl);
+        }
+      }
+      for (const link of BrightspaceExporter.extractLinksFromHtml(
+        node.Description?.Html
+      )) {
+        const resolved = this.resolveInternalLink(link.href);
+        if (resolved.kind === "file") {
+          globalSeen.add(resolved.url);
+        }
+      }
+      for (const child of node.Modules || []) {
+        walk(child);
+      }
+    };
+
+    for (const mod of modules) walk(mod);
+    return globalSeen.size;
+  }
+
   private isLoginRedirect(res: Response): boolean {
     if (res.url.includes("/d2l/login") || res.url.includes("sso.tudelft.nl")) {
       return true;
@@ -628,6 +663,7 @@ export class BrightspaceExporter {
       courseRoot,
       selectedModuleIds = null,
       maxFileSizeMB = 100,
+      flat = false,
       signal,
       tabFetchFallback,
       onProgress = () => {},
@@ -640,10 +676,7 @@ export class BrightspaceExporter {
       .sort((a, b) => (a.SortOrder ?? 0) - (b.SortOrder ?? 0))
       .filter((m) => !selectedModuleIds || selectedModuleIds.has(m.ModuleId));
 
-    const totalFiles = topModules.reduce(
-      (sum, mod) => sum + this.summarizeModule(mod).fileCount,
-      0
-    );
+    const totalFiles = this.countFilesForExport(topModules, flat);
 
     const maxBytes = maxFileSizeMB > 0 ? maxFileSizeMB * 1024 * 1024 : 0;
     const courseFolderName = BrightspaceExporter.sanitizeName(
@@ -662,6 +695,21 @@ export class BrightspaceExporter {
       totalBytes: 0,
     };
 
+    // Shared state used when flat === true
+    const globalUsedNames = new Set<string>(["readme.md", "course_export.json"]);
+    type FlatCacheEntry =
+      | { ok: true; filename: string; sizeBytes: number }
+      | { ok: false; skippedLarge: true; sizeMB: string }
+      | { ok: false; skippedLarge?: false; status: number };
+    const globalUrlCache = new Map<string, FlatCacheEntry>();
+    const flatMdSections: string[] = [
+      `# ${courseTitle}`,
+      "",
+      `- **Org Unit ID:** ${orgUnitId}`,
+      `- **Exported:** ${new Date().toISOString()}`,
+      "",
+    ];
+
     let eventCounter = 0;
     const emit = (kind: ExportEventKind, message: string, detail?: string) => {
       onProgress(message);
@@ -679,7 +727,8 @@ export class BrightspaceExporter {
       mod: TocModule,
       parentDir: FileSystemDirectoryHandle,
       index: number,
-      relPath: string
+      relPath: string,
+      depth: number
     ): Promise<ExportedModuleManifest> => {
       if (signal?.aborted) throw new ExportCancelledError();
 
@@ -687,15 +736,21 @@ export class BrightspaceExporter {
       const dirName = `${prefix}_${BrightspaceExporter.sanitizeName(
         mod.Title || `Module_${mod.ModuleId}`
       )}`;
-      const modDir = await parentDir.getDirectoryHandle(dirName, {
-        create: true,
-      });
-      const curRelPath = relPath ? `${relPath}/${dirName}` : dirName;
+      const modDir = flat
+        ? courseDir
+        : await parentDir.getDirectoryHandle(dirName, {
+            create: true,
+          });
+      const curRelPath = flat
+        ? ""
+        : relPath
+          ? `${relPath}/${dirName}`
+          : dirName;
 
-      emit("module", `Entering ${curRelPath}`);
+      emit("module", `Entering ${flat ? mod.Title : curRelPath}`);
 
-      const seenUrls = new Set<string>();
-      const usedNames = new Set<string>(["readme.md"]);
+      const seenUrlsInModule = new Set<string>();
+      const usedNames = flat ? globalUsedNames : new Set<string>(["readme.md"]);
       const downloadedFiles: DownloadedFileRecord[] = [];
       const skippedFiles: SkippedFileRecord[] = [];
       const externalLinks: ExternalLinkRecord[] = [];
@@ -710,8 +765,8 @@ export class BrightspaceExporter {
 
       const tryDownload = async (fileUrl: string, title?: string) => {
         if (signal?.aborted) throw new ExportCancelledError();
-        if (seenUrls.has(fileUrl)) return;
-        seenUrls.add(fileUrl);
+        if (seenUrlsInModule.has(fileUrl)) return;
+        seenUrlsInModule.add(fileUrl);
 
         let nameHint = title || "file";
         if (!title) {
@@ -724,7 +779,27 @@ export class BrightspaceExporter {
           }
         }
 
-        emit("downloading", nameHint, curRelPath);
+        // In flat mode, reuse already-downloaded file records if referenced again
+        if (flat && globalUrlCache.has(fileUrl)) {
+          const cached = globalUrlCache.get(fileUrl)!;
+          if (cached.ok) {
+            downloadedFiles.push({
+              title: title || cached.filename,
+              file: cached.filename,
+              sizeBytes: cached.sizeBytes,
+              sourceUrl: fileUrl,
+            });
+          } else if (cached.skippedLarge) {
+            skippedFiles.push({
+              title: nameHint,
+              sizeMB: cached.sizeMB,
+              sourceUrl: fileUrl,
+            });
+          }
+          return;
+        }
+
+        emit("downloading", nameHint, flat ? mod.Title : curRelPath);
 
         const result = await this.downloadFileToDir(fileUrl, modDir, usedNames, {
           maxBytes,
@@ -738,6 +813,7 @@ export class BrightspaceExporter {
         if (result.ok) {
           stats.downloaded++;
           stats.totalBytes += result.sizeBytes || 0;
+          if (flat) globalUrlCache.set(fileUrl, result);
           downloadedFiles.push({
             title: title || result.filename,
             file: result.filename,
@@ -752,6 +828,13 @@ export class BrightspaceExporter {
         } else if (result.skippedLarge) {
           stats.skippedLarge++;
           const mb = (result.sizeBytes / 1048576).toFixed(1);
+          if (flat) {
+            globalUrlCache.set(fileUrl, {
+              ok: false,
+              skippedLarge: true,
+              sizeMB: mb,
+            });
+          }
           skippedFiles.push({
             title: nameHint,
             sizeMB: mb,
@@ -760,6 +843,9 @@ export class BrightspaceExporter {
           emit("skipped", nameHint, `>${maxFileSizeMB} MB (${mb} MB)`);
         } else {
           stats.failed++;
+          if (flat) {
+            globalUrlCache.set(fileUrl, { ok: false, status: result.status });
+          }
           emit("failed", nameHint, `HTTP ${result.status}`);
         }
       };
@@ -790,44 +876,51 @@ export class BrightspaceExporter {
         }
       }
 
-      // 3. Write README.md for this module
+      // 3. Build Markdown section (either per-folder README.md or appended to combined README.md)
+      const descText = (mod.Description?.Text || "")
+        .replace(/\r\n/g, "\n")
+        .trim();
+      const hLevel = flat ? "#".repeat(Math.min(depth + 1, 6)) : "#";
+      const subH = flat ? "#".repeat(Math.min(depth + 2, 6)) : "##";
+
       const md: string[] = [
-        `# ${mod.Title}`,
+        `${hLevel} ${mod.Title}`,
         "",
         `- **Module ID:** ${mod.ModuleId}`,
         `- **Last Modified:** ${mod.LastModifiedDate || "N/A"}`,
         "",
       ];
 
-      const descText = (mod.Description?.Text || "")
-        .replace(/\r\n/g, "\n")
-        .trim();
       if (descText) {
-        md.push("## Description", "", descText, "");
+        md.push(`${subH} Description`, "", descText, "");
       }
       if (downloadedFiles.length) {
-        md.push("## Files", "");
+        md.push(`${subH} Files`, "");
         for (const f of downloadedFiles) {
           md.push(`- [${f.title}](./${encodeURIComponent(f.file)})`);
         }
         md.push("");
       }
       if (skippedFiles.length) {
-        md.push("## Skipped Large Files", "");
+        md.push(`${subH} Skipped Large Files`, "");
         for (const f of skippedFiles) {
           md.push(`- ${f.title} (${f.sizeMB} MB) — ${f.sourceUrl}`);
         }
         md.push("");
       }
       if (externalLinks.length) {
-        md.push("## External Links", "");
+        md.push(`${subH} External Links`, "");
         for (const l of externalLinks) {
           md.push(`- [${l.label}](${l.url})`);
         }
         md.push("");
       }
 
-      await this.writeTextFile(modDir, "README.md", md.join("\n"));
+      if (flat) {
+        flatMdSections.push(md.join("\n"), "---", "");
+      } else {
+        await this.writeTextFile(modDir, "README.md", md.join("\n"));
+      }
 
       // 4. Recurse into child modules
       const subModules = [...(mod.Modules || [])].sort(
@@ -836,7 +929,7 @@ export class BrightspaceExporter {
       const childExports: ExportedModuleManifest[] = [];
       for (let i = 0; i < subModules.length; i++) {
         childExports.push(
-          await processModule(subModules[i], modDir, i, curRelPath)
+          await processModule(subModules[i], modDir, i, curRelPath, depth + 1)
         );
       }
 
@@ -855,12 +948,23 @@ export class BrightspaceExporter {
 
     const manifestModules: ExportedModuleManifest[] = [];
     for (let i = 0; i < topModules.length; i++) {
-      manifestModules.push(await processModule(topModules[i], courseDir, i, ""));
+      manifestModules.push(
+        await processModule(topModules[i], courseDir, i, "", 1)
+      );
+    }
+
+    if (flat) {
+      await this.writeTextFile(
+        courseDir,
+        "README.md",
+        flatMdSections.join("\n")
+      );
     }
 
     const manifest = {
       orgUnitId,
       courseTitle,
+      flat,
       exportedAt: new Date().toISOString(),
       stats: {
         downloaded: stats.downloaded,

@@ -13,10 +13,12 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Empty } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { ModeToggle } from "@/components/ModeToggle";
 import { ModuleChecklist } from "@/components/ModuleChecklist";
@@ -40,7 +42,9 @@ import {
 } from "@/lib/exporter";
 import {
   getRackSpineStyle,
+  loadSavedFlatMode,
   loadSavedMaxFileSizeMB,
+  saveFlatMode,
   saveMaxFileSizeMB,
   useDetentTheme,
 } from "@/lib/theme";
@@ -79,6 +83,7 @@ export function WorkbenchApp() {
   const [modules, setModules] = React.useState<ModuleSummary[]>([]);
   const [selectedIds, setSelectedIds] = React.useState<Set<number>>(new Set());
   const [maxFileSizeMB, setMaxFileSizeMB] = React.useState<string>("100");
+  const [flat, setFlat] = React.useState<boolean>(false);
 
   const [runStatus, setRunStatus] = React.useState<RunStatus>("idle");
   const [statusMessage, setStatusMessage] = React.useState<string>(
@@ -157,14 +162,21 @@ export function WorkbenchApp() {
       const jobId = params.get("job");
       const tabIdParam = Number(params.get("tabId") || 0);
 
-      const savedMb = await loadSavedMaxFileSizeMB();
-      if (active) setMaxFileSizeMB(String(savedMb));
+      const [savedMb, savedFlat] = await Promise.all([
+        loadSavedMaxFileSizeMB(),
+        loadSavedFlatMode(),
+      ]);
+      if (active) {
+        setMaxFileSizeMB(String(savedMb));
+        setFlat(savedFlat);
+      }
 
       if (jobId) {
         const job = await loadExportJob(jobId);
         if (job && active) {
           hydrateCourseData(job.context, job.toc, job.selectedModuleIds);
           setMaxFileSizeMB(String(job.maxFileSizeMB));
+          if (typeof job.flat === "boolean") setFlat(job.flat);
           setLoadingJob(false);
           return;
         }
@@ -201,13 +213,18 @@ export function WorkbenchApp() {
     logEndRef.current?.scrollIntoView({ block: "nearest" });
   }, [events.length]);
 
-  const selectedFileCount = React.useMemo(
-    () =>
-      modules
-        .filter((m) => selectedIds.has(m.moduleId))
-        .reduce((sum, m) => sum + m.fileCount, 0),
-    [modules, selectedIds]
-  );
+  const selectedFileCount = React.useMemo(() => {
+    if (!context || !toc) return 0;
+    const exporter = new BrightspaceExporter(
+      context.origin,
+      context.courseRoot
+    );
+    exporter.indexToc(toc, context.orgUnitId, context.courseRoot);
+    const chosen = (toc.Modules || []).filter((m) =>
+      selectedIds.has(m.ModuleId)
+    );
+    return exporter.countFilesForExport(chosen, flat);
+  }, [context, toc, selectedIds, flat]);
 
   const selectedSubCount = React.useMemo(
     () =>
@@ -246,6 +263,11 @@ export function WorkbenchApp() {
     if (raw !== "" && Number.isFinite(parsed) && parsed >= 0) {
       saveMaxFileSizeMB(parsed);
     }
+  };
+
+  const handleFlatChange = (checked: boolean) => {
+    setFlat(checked);
+    saveFlatMode(checked);
   };
 
   const handleRefreshToc = async () => {
@@ -290,6 +312,7 @@ export function WorkbenchApp() {
 
     const parsedMax = Math.max(0, Number(maxFileSizeMB) || 0);
     saveMaxFileSizeMB(parsedMax);
+    saveFlatMode(flat);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -315,6 +338,7 @@ export function WorkbenchApp() {
           courseRoot: context.courseRoot,
           selectedModuleIds: selectedIds,
           maxFileSizeMB: parsedMax,
+          flat,
           signal: controller.signal,
           tabFetchFallback,
           onProgress: (msg) => setStatusMessage(msg),
@@ -566,10 +590,10 @@ export function WorkbenchApp() {
                 </div>
                 <div className="px-3 py-2.5">
                   <dt className="readout text-[10px] text-muted-foreground">
-                    SUBFOLDERS
+                    {flat ? "LAYOUT" : "SUBFOLDERS"}
                   </dt>
                   <dd className="readout mt-0.5 text-sm font-bold text-ink">
-                    {selectedIds.size + selectedSubCount}
+                    {flat ? "FLAT (1 DIR)" : selectedIds.size + selectedSubCount}
                   </dd>
                 </div>
               </dl>
@@ -641,6 +665,31 @@ export function WorkbenchApp() {
                     );
                   })}
                 </div>
+
+                <Separator className="my-0.5" />
+
+                <label
+                  className={cn(
+                    "flex items-center gap-2.5 select-none",
+                    runStatus === "running"
+                      ? "cursor-not-allowed opacity-55"
+                      : "cursor-pointer"
+                  )}
+                >
+                  <Checkbox
+                    checked={flat}
+                    disabled={runStatus === "running"}
+                    onCheckedChange={(val) => handleFlatChange(Boolean(val))}
+                  />
+                  <div className="flex flex-col leading-tight">
+                    <span className="text-sm font-bold text-ink">
+                      Single folder (no subfolders)
+                    </span>
+                    <span className="readout text-[11px] text-muted-foreground">
+                      Combined README.md · deduplicates repeated files
+                    </span>
+                  </div>
+                </label>
               </div>
 
               {errorMessage && (
@@ -694,8 +743,9 @@ export function WorkbenchApp() {
                   </p>
                 ) : (
                   <p className="font-hand text-base font-bold leading-snug text-ink">
-                    Writes numbered module folders, README.md summaries, embedded
-                    description links, and course_export.json directly to disk.
+                    {flat
+                      ? "Saves every file into one course folder with a combined README.md and course_export.json (deduplicating repeated links)."
+                      : "Writes numbered module folders, README.md summaries, embedded description links, and course_export.json directly to disk."}
                   </p>
                 )}
               </div>

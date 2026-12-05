@@ -37,6 +37,7 @@ export interface ExportJob {
   toc: TocResponse;
   selectedModuleIds: number[];
   maxFileSizeMB: number;
+  flat?: boolean;
 }
 
 export interface DiscoveredTab {

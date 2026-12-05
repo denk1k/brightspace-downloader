@@ -4,7 +4,7 @@ A Manifest V3 Chrome extension styled with the **Detent UI** design system (`ui-
 
 ## Architecture
 
-- **Toolbar Popup (`popup.html`)**: Inspects the active Brightspace tab (in `MAIN` world) to read `orgUnitId`, course title, auth token (`D2L.Fetch.Tokens` / `XSRF.Token`), and the course Table of Contents. Lets you toggle modules, set the max file size cap, switch between **Pad** (light) and **Studio** (dark) modes, and pick any of the 6 Detent chromatic spine voices.
+- **Toolbar Popup (`popup.html`)**: Inspects the active Brightspace tab (in `MAIN` world) to read `orgUnitId`, course title, auth token (`D2L.Fetch.Tokens` / `XSRF.Token`), and the course Table of Contents. Lets you toggle modules, set the max file size cap, toggle **Single folder (no subfolders)** flat export mode, switch between **Pad** (light) and **Studio** (dark) modes, and pick any of the 6 Detent chromatic spine voices.
 - **Export Bench (`workbench.html`)**: Opens in a dedicated extension tab so Chrome's native `showDirectoryPicker()` folder dialog and long-running file streams remain active without the popup auto-closing. Features live 16-LED segmented progress, an analog sync dial, download/skip/failure telemetry, a timestamped activity tape, and clean cancel support.
 
 ## Install in Chrome (Unpacked)

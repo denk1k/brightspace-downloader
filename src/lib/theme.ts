@@ -94,6 +94,7 @@ export const SPINE_VOICES: SpineVoice[] = [
 const STORAGE_MODE_KEY = "detent-bs-mode";
 const STORAGE_VOICE_KEY = "detent-bs-voice";
 const STORAGE_MAX_MB_KEY = "detent-bs-max-mb";
+const STORAGE_FLAT_KEY = "detent-bs-flat";
 
 const VALID_VOICES = new Set<VoiceId>(SPINE_VOICES.map((v) => v.id));
 
@@ -268,5 +269,36 @@ export function saveMaxFileSizeMB(mb: number): void {
   }
   if (hasChromeLocalStorage()) {
     chrome.storage.local.set({ [STORAGE_MAX_MB_KEY]: safe }).catch(() => {});
+  }
+}
+
+export async function loadSavedFlatMode(): Promise<boolean> {
+  if (hasChromeLocalStorage()) {
+    try {
+      const res = await chrome.storage.local.get(STORAGE_FLAT_KEY);
+      if (typeof res[STORAGE_FLAT_KEY] === "boolean") {
+        return res[STORAGE_FLAT_KEY];
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_FLAT_KEY);
+    if (raw === "true" || raw === "false") return raw === "true";
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+export function saveFlatMode(flat: boolean): void {
+  try {
+    localStorage.setItem(STORAGE_FLAT_KEY, String(flat));
+  } catch {
+    /* ignore */
+  }
+  if (hasChromeLocalStorage()) {
+    chrome.storage.local.set({ [STORAGE_FLAT_KEY]: flat }).catch(() => {});
   }
 }
