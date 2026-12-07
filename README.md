@@ -9,19 +9,20 @@ A Manifest V3 Chrome extension styled with the **Detent UI** design system (`ui-
 
 ## Install in Chrome (Unpacked)
 
-1. Install dependencies and build the extension:
-   ```bash
-   npm install
-   npm run build
-   ```
+The pre-built extension is already included in `dist/`—no build step is required to install:
+
+1. Download or clone this repository.
 2. Open `chrome://extensions` in Chrome.
 3. Enable **Developer mode** (top right).
-4. Click **Load unpacked** and select the `dist/` folder inside this project.
+4. Click **Load unpacked** and select the `dist/` folder.
 5. Navigate to any Brightspace course page (e.g., `/d2l/home/<orgUnitId>` or `/d2l/le/lessons/<orgUnitId>`) and click the **Brightspace Course Exporter** toolbar icon.
 
 ## Development
 
+To modify the source and rebuild `dist/`:
+
 ```bash
+npm install
 npm run typecheck
 npm run build
 ```
